@@ -1,69 +1,15 @@
 #![allow(warnings)]
 
+mod components;
+
 use hecs::World;
 use macroquad::prelude::*;
 use macroquad::rand;
 
+use components::*;
+
 const GRAVITY: f32 = 10.0;
 const SIM_SPEED: f32 = 1.0;
-
-
-#[derive(Copy, Clone, Debug)]
-enum Shape {
-    Circle { radius: f32 },
-}
-
-#[derive(Copy, Clone, Debug)]
-struct Transform {
-    position: Vec2,
-}
-
-#[derive(Copy, Clone, Debug)]
-struct Renderer {
-    shape: Shape,
-}
-
-#[derive(Copy, Clone, Debug)]
-struct Rigidbody {
-    velocity: Vec2,
-    mass: f32,
-    is_static: bool
-}
-
-#[derive(Copy, Clone, Debug)]
-struct Collider {
-    shape: Shape,
-}
-
-impl Rigidbody {
-    fn new(mass: f32) -> Self {
-        Self {
-            velocity: Vec2::ZERO,
-            mass: mass,
-            is_static: false
-        }
-    }
-
-    fn new_static() -> Self {
-        Self {
-            velocity: Vec2::ZERO,
-            mass: 0.0,
-            is_static: true
-        }
-    }
-
-    fn new_with_vel(mass: f32, velocity: Vec2) -> Self {
-        Self {
-            velocity: velocity,
-            mass: mass,
-            is_static: false
-        }
-    }
-
-    fn force(&mut self, magnitude: f32) {
-        self.velocity += magnitude / self.mass * get_frame_time();
-    }
-}
 
 fn render(world: &World) {
     for (transform, renderer) in world.query::<(&Transform, &Renderer)>().iter() {
