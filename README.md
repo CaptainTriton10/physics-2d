@@ -1,3 +1,33 @@
 # 2D Physics Engine
 
 This is a basic physics engine that I'm working on in order to better learn rust and how physics engines work.
+
+It uses rust's `macroquad` library for the graphics backend, and the `hecs` crate as an ECS library.
+
+Keep in mind that this project is still in early development, and more features are soon to come!
+
+## How to build
+
+The project uses cargo to build:
+
+`cargo build`
+
+On some systems you may need to run with the MSVC build tools added to path, or by running `cargo build` from the developer powershell / cmd.
+
+To run:
+
+`cargo run`
+
+## Usage
+
+Currently usage is pretty limited and simple.
+
+To launch a new sphere, hold `Space` and move the mouse to set the velocity. Release to spawn it in.
+
+To pause and unpause the simulation, simply use the `P` key.
+
+## Example Videos
+
+- [Example 01](https://youtu.be/bEwmZNX5u9c?si=ehESEbDd_RJoBUec)
+
+### Thanks for checking out my project! <3
