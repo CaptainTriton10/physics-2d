@@ -4,3 +4,11 @@ use super::utils::Shape;
 pub struct Renderer {
     pub shape: Shape,
 }
+
+impl Renderer {
+    pub fn new(shape: Shape) -> Self {
+        Self {
+            shape: shape
+        }
+    }
+}

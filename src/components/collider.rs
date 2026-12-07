@@ -4,3 +4,11 @@ use super::utils::Shape;
 pub struct Collider {
     pub shape: Shape,
 }
+
+impl Collider {
+    pub fn new(shape: Shape) -> Self {
+        Self {
+            shape: shape
+        }
+    }
+}

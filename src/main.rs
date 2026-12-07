@@ -4,12 +4,14 @@ mod components;
 
 use hecs::World;
 use macroquad::prelude::*;
+use macroquad::ui::{root_ui, widgets};
 use macroquad::rand;
 
 use components::*;
 
 const GRAVITY: f32 = 10.0;
 const SIM_SPEED: f32 = 1.0;
+const DEBUG_ENABLED: bool = false;
 
 fn render(world: &World) {
     for (transform, renderer) in world.query::<(&Transform, &Renderer)>().iter() {
@@ -71,21 +73,21 @@ fn handle_collisions(world: &mut World) {
                     transform_b.position,
                     radius_b
                 ) {
-                    draw_line(transform_a.position.x, 
-                              transform_a.position.y, 
-                              transform_b.position.x, 
-                              transform_b.position.y, 
-                              5.0, BLUE);
-
-                    draw_circle(collision_info.position.x, collision_info.position.y, 5.0, GREEN);
-
-                    println!("{:?}", collision_info);
+                    if DEBUG_ENABLED {
+                        draw_line(transform_a.position.x, 
+                                  transform_a.position.y, 
+                                  transform_b.position.x, 
+                                  transform_b.position.y, 
+                                  5.0, BLUE);
+    
+                        draw_circle(collision_info.position.x, collision_info.position.y, 5.0, GREEN);
+    
+                        println!("{:?}", collision_info);
+                    }
 
                     let vel_a = collision_info.normal * rigidbody_a.velocity;
                     let vel_b = collision_info.normal * rigidbody_b.velocity;
 
-                    // rigidbody_a.velocity -= collision_info.normal * rigidbody_b.velocity;
-                    // rigidbody_b.velocity += collision_info.normal * rigidbody_a.velocity;
                     transform_a.position -= collision_info.normal * collision_info.penetration / 2.1;
                     transform_b.position += collision_info.normal * collision_info.penetration / 2.1;
 
@@ -112,67 +114,54 @@ fn simulate(world: &mut World) {
 #[macroquad::main("MyGame")]
 async fn main() {
     let mut world = World::new();
-
-    world.spawn((
-        Transform {
-            position: Vec2 { x: 300.0, y: 200.0 }
-        },
-        Renderer {
-            shape: Shape::Circle { radius: 25.0 }
-        },
-        Rigidbody::new_with_vel(10.0, Vec2 { x: 5.0, y: 0.0}),
-        Collider {
-            shape: Shape::Circle { radius: 25.0 }
-        }
-    ));
-
-    world.spawn((
-        Transform {
-            position: Vec2 { x: 600.0, y: 200.0 }
-        },
-        Renderer {
-            shape: Shape::Circle { radius: 25.0 }
-        },
-        Rigidbody::new_with_vel(10.0, Vec2 { x: -7.0, y: -1.0}),
-        Collider {
-            shape: Shape::Circle { radius: 25.0 }
-        }
-    ));
-
-    world.spawn((
-        Transform {
-            position: Vec2 { x: 400.0, y: 600.0 }
-        },
-        Renderer {
-            shape: Shape::Circle { radius: 100.0 }
-        },
-        Rigidbody::new_static(),
-        Collider {
-            shape: Shape::Circle { radius: 100.0 }
-        }
-    ));
-
-    // let mut rng = rand::rng();
+    let mut halted = false;
+    
+    let mut spawn_pos = Vec2::ZERO;
+    
+    let mut choosing_vel = false;
 
     loop {
-        clear_background(BLACK);
-
+        clear_background(LIGHTGRAY);
+        
         render(&world);
 
-        if is_key_pressed(KeyCode::Space) {
-            let (mx, my) = mouse_position();
+        root_ui().label(vec2(25.0, 25.0), &format!("FPS: {}", get_fps()));
+
+        if is_key_pressed(KeyCode::P) {
+            halted = !halted;
+        }
+        
+        if is_key_down(KeyCode::Space) {
+            if !choosing_vel {
+                spawn_pos = Vec2::from(mouse_position());
+                choosing_vel = true;
+            } 
+        }
+
+        if !is_key_down(KeyCode::Space) && choosing_vel {
+            let vel_pos = Vec2::from(mouse_position());
+            
+            let velocity = (vel_pos - spawn_pos) / 18.0;
+            
             world.spawn((
-                Transform {
-                    position: Vec2 { x: mx, y: my }
-                },
-                Renderer {
-                    shape: Shape::Circle { radius: 25.0 }
-                },
-                Rigidbody::new_with_vel(10.0, Vec2 { x: 0.0, y: -5.0}),
-                Collider {
-                    shape: Shape::Circle { radius: 25.0 }
-                }
+                Transform::new(spawn_pos),
+                Renderer::new(Shape::Circle { radius: 25.0 }),
+                Rigidbody::new_with_vel(5.0, velocity),
+                Collider::new(Shape::Circle { radius: 25.0 })
             ));
+
+            choosing_vel = false;
+        }
+
+        if choosing_vel {
+            draw_line(spawn_pos.x, spawn_pos.y, mouse_position().0, mouse_position().1, 5.0, BLACK);
+        }
+        
+        if halted { 
+            root_ui().label(vec2(25.0, 45.0), "SIM HALTED");
+
+            next_frame().await;
+            continue; 
         }
         
         handle_collisions(&mut world);
