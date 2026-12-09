@@ -50,11 +50,67 @@ fn detect_collision(pos_a: Vec2, radius_a: f32, pos_b: Vec2, radius_b: f32) -> O
     })
 }
 
+fn detect_wall_collision(pos: Vec2, radius: f32) -> Option<CollisionInfo> {
+    /* TODO: Possible issue if the ball hits the corner, as it could get stuck.
+       Would probably have to check each probability and calculate the normal
+       from the corner.
+    */
+
+    let width = screen_width();
+    let height = screen_height();
+
+    if pos.x - radius < 0.0 {
+        Some(CollisionInfo {
+            normal: vec2(1.0, 0.0),
+            position: vec2(0.0, pos.y),
+            penetration: (pos.x - radius).abs(),
+        })
+    } else if pos.x + radius > width {
+        Some(CollisionInfo {
+            normal: vec2(-1.0, 0.0),
+            position: vec2(width, pos.y),
+            penetration: (width - pos.x - radius).abs(),
+        })
+    } else if pos.y - radius < 0.0 {
+        Some(CollisionInfo {
+            normal: vec2(0.0, 1.0),
+            position: vec2(pos.x, 0.0),
+            penetration: (pos.y - radius).abs(),
+        })
+    } else if pos.y + radius > height {
+        Some(CollisionInfo {
+            normal: vec2(0.0, -1.0),
+            position: vec2(pos.x, height),
+            penetration: (height - pos.y - radius).abs(),
+        })
+    } else {
+        None
+    }
+}
+
 fn handle_collisions(world: &mut World) {
     let mut objects = Vec::new();
 
-    for (entity, _, _, _) in world.query::<(hecs::Entity, &Transform, &Rigidbody, &Collider)>().iter() {
+    for (entity, transform, rigidbody, collider) in world.query_mut::<(hecs::Entity, &mut Transform, &mut Rigidbody, &Collider)>() {
         objects.push(entity);
+
+        if let Shape::Circle { radius } = collider.shape {
+            // println!("{:?} {:?}", transform.position, radius_a);
+    
+            if let Some(collision_info) = detect_wall_collision(
+                transform.position,
+                radius
+            ) {
+                println!("\nBefore: {:?} {:?}", transform.position, rigidbody.velocity);
+                println!("{:?}", collision_info);
+                
+                transform.position += collision_info.normal * collision_info.penetration * 1.05;
+                
+                rigidbody.velocity += rigidbody.velocity * 2.0 * collision_info.normal;
+
+                println!("After: {:?} {:?}", transform.position, rigidbody.velocity);
+            }
+        }
     }
 
     for i in 0..objects.len() {
@@ -67,34 +123,40 @@ fn handle_collisions(world: &mut World) {
 
             if let Shape::Circle { radius: radius_a } = collider_a.shape && 
                let Shape::Circle { radius: radius_b } = collider_b.shape {
-                if let Some(collision_info) = detect_collision(
-                    transform_a.position,
-                    radius_a,
-                    transform_b.position,
-                    radius_b
-                ) {
-                    if DEBUG_ENABLED {
-                        draw_line(transform_a.position.x, 
-                                  transform_a.position.y, 
-                                  transform_b.position.x, 
-                                  transform_b.position.y, 
-                                  5.0, BLUE);
+                // if let Some(collision_info) = detect_collision(
+                //     transform_a.position,
+                //     radius_a,
+                //     transform_b.position,
+                //     radius_b
+                // ) {
+                //     if DEBUG_ENABLED {
+                //         draw_line(transform_a.position.x, 
+                //                   transform_a.position.y, 
+                //                   transform_b.position.x, 
+                //                   transform_b.position.y, 
+                //                   5.0, BLUE);
     
-                        draw_circle(collision_info.position.x, collision_info.position.y, 5.0, GREEN);
+                //         draw_circle(collision_info.position.x, collision_info.position.y, 5.0, GREEN);
     
-                        println!("{:?}", collision_info);
-                    }
+                //         println!("{:?}", collision_info);
+                //     }
 
-                    let vel_a = collision_info.normal * rigidbody_a.velocity;
-                    let vel_b = collision_info.normal * rigidbody_b.velocity;
+                //     let vel_a = collision_info.normal * rigidbody_a.velocity;
+                //     let vel_b = collision_info.normal * rigidbody_b.velocity;
 
-                    transform_a.position -= collision_info.normal * collision_info.penetration / 2.1;
-                    transform_b.position += collision_info.normal * collision_info.penetration / 2.1;
+                //     let mass_ratio_a = rigidbody_a.mass / rigidbody_b.mass;
+                //     let mass_ratio_b = 1.0 / mass_ratio_a;
 
-                    rigidbody_a.velocity = ((rigidbody_a.mass - rigidbody_b.mass) * vel_a + 2.0 * (rigidbody_b.mass * vel_b)) / (rigidbody_a.mass + rigidbody_b.mass);
-                    rigidbody_b.velocity = ((rigidbody_b.mass - rigidbody_a.mass) * vel_b + 2.0 * (rigidbody_a.mass * vel_a)) / (rigidbody_a.mass + rigidbody_b.mass);
+                //     transform_a.position -= collision_info.normal * collision_info.penetration / 2.1;
+                //     transform_b.position += collision_info.normal * collision_info.penetration / 2.1;
 
-                }
+                //     rigidbody_a.velocity = ((rigidbody_a.mass - rigidbody_b.mass) * vel_a + 2.0 * (rigidbody_b.mass * vel_b)) / (rigidbody_a.mass + rigidbody_b.mass);
+                //     rigidbody_b.velocity = ((rigidbody_b.mass - rigidbody_a.mass) * vel_b + 2.0 * (rigidbody_a.mass * vel_a)) / (rigidbody_a.mass + rigidbody_b.mass);
+
+                //     debug_print_value(&transform_a.position);
+                //     debug_print_value(&transform_b.position);
+                //     println!();
+                // }
             } 
         }
     }
