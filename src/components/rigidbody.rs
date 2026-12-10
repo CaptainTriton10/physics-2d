@@ -32,7 +32,7 @@ impl Rigidbody {
         }
     }
 
-    pub fn force(&mut self, magnitude: f32) {
-        self.velocity += magnitude / self.mass * get_frame_time();
+    pub fn force(&mut self, force: Vec2) {
+        self.velocity += force / self.mass;
     }
 }

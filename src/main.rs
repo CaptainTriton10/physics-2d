@@ -14,6 +14,7 @@ const SIM_SPEED: f32 = 1.0;
 const DEBUG_ENABLED: bool = false;
 const WALL_BOUNCE: f32 = 0.8;
 const WALL_FRICTION: f32 = 0.8;
+const PUSH_STRENGTH: f32 = 40.0;
 
 fn render(world: &World) {
     for (transform, renderer) in world.query::<(&Transform, &Renderer)>().iter() {
@@ -195,6 +196,17 @@ async fn main() {
 
         root_ui().label(vec2(25.0, 25.0), &format!("FPS: {}", get_fps()));
 
+        if is_mouse_button_pressed(MouseButton::Left) {
+            let mouse_pos = Vec2::from(mouse_position());
+            
+            for (transform, rigidbody) in world.query_mut::<(&Transform, &mut Rigidbody)>() {
+                let inverse_distance = PUSH_STRENGTH / (transform.position.distance(mouse_pos) + 1.0);
+                let normal: Vec2 = transform.position - mouse_pos;
+
+                rigidbody.force(inverse_distance * normal);
+            }
+        }
+
         if is_key_pressed(KeyCode::P) {
             halted = !halted;
         }
@@ -204,6 +216,11 @@ async fn main() {
                 spawn_pos = Vec2::from(mouse_position());
                 choosing_vel = true;
             }
+        }
+
+        if is_key_down(KeyCode::LeftControl) && is_key_pressed(KeyCode::R) {
+            println!("World clearing: {} entities to be removed.\n", world.iter().count());
+            world.clear();
         }
 
         if !is_key_down(KeyCode::Space) && choosing_vel {
