@@ -13,6 +13,7 @@ const GRAVITY: f32 = 10.0;
 const SIM_SPEED: f32 = 1.0;
 const DEBUG_ENABLED: bool = false;
 const WALL_BOUNCE: f32 = 0.8;
+const WALL_FRICTION: f32 = 0.8;
 
 fn render(world: &World) {
     for (transform, renderer) in world.query::<(&Transform, &Renderer)>().iter() {
@@ -76,16 +77,27 @@ fn handle_collisions(world: &mut World) {
 
             if pos.x - radius < 0.0 {
                 transform.position.x = radius;
+
                 rigidbody.velocity.x = -vel.x * WALL_BOUNCE;
+                rigidbody.velocity.y *= WALL_FRICTION;
+
             } else if pos.x + radius > width {
                 transform.position.x = width - radius;
+
                 rigidbody.velocity.x = -vel.x * WALL_BOUNCE;
+                rigidbody.velocity.y *= WALL_FRICTION;
+
             } else if pos.y - radius < 0.0 {
                 transform.position.y = radius;
+
                 rigidbody.velocity.y = -vel.y * WALL_BOUNCE;
+                rigidbody.velocity.x *= WALL_FRICTION;
+
             } else if pos.y + radius > height {
                 transform.position.y = height - radius;
+                
                 rigidbody.velocity.y = -vel.y * WALL_BOUNCE;
+                rigidbody.velocity.x *= WALL_FRICTION;
             }
         }
     }
