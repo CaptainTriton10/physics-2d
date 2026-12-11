@@ -2,7 +2,7 @@
 
 This is a basic physics engine that I'm working on in order to better learn rust and how physics engines work.
 
-It uses rust's `macroquad` library for the graphics backend, and the `hecs` crate as an ECS library.
+It uses rust's `macroquad` library for the graphics backend alongside `egui-macroquad` for UI, and the `hecs` crate as an ECS library.
 
 Keep in mind that this project is still in early development, and more features are soon to come!
 
@@ -20,11 +20,13 @@ To run:
 
 ## Usage
 
-Currently usage is pretty limited and simple.
+Settings for new objects and global world properties can be found in the respective panels in the top right. 
 
 To launch a new sphere, hold `Space` and move the mouse to set the velocity. Release to spawn it in.
 
-To pause and unpause the simulation, simply use the `P` key.
+To pause and unpause the simulation, toggle the `P` key or `Freeze` / `Unfreeze` button in the world properties.
+
+To remove all entities, use `CTRL + R`, or alternatively use the `Remove All` button.
 
 ## Example Videos
 
