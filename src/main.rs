@@ -1,13 +1,18 @@
 #![allow(warnings)]
 
 mod components;
+mod ui;
 
+use std::default;
+
+use egui_macroquad::egui;
 use hecs::World;
 use macroquad::prelude::*;
 use macroquad::rand;
 use macroquad::ui::{root_ui, widgets};
 
 use components::*;
+use ui::*;
 
 const GRAVITY: f32 = 10.0;
 const SIM_SPEED: f32 = 1.0;
@@ -81,19 +86,16 @@ fn handle_collisions(world: &mut World) {
 
                 rigidbody.velocity.x = -vel.x * WALL_BOUNCE;
                 rigidbody.velocity.y *= WALL_FRICTION;
-
             } else if pos.x + radius > width {
                 transform.position.x = width - radius;
 
                 rigidbody.velocity.x = -vel.x * WALL_BOUNCE;
                 rigidbody.velocity.y *= WALL_FRICTION;
-
             } else if pos.y - radius < 0.0 {
                 transform.position.y = radius;
 
                 rigidbody.velocity.y = -vel.y * WALL_BOUNCE;
                 rigidbody.velocity.x *= WALL_FRICTION;
-
             } else if pos.y + radius > height {
                 transform.position.y = height - radius;
                 
@@ -142,7 +144,8 @@ fn handle_collisions(world: &mut World) {
                         println!("{:?}", collision_info);
                     }
 
-                    let relative_vel = (rigidbody_b.velocity - rigidbody_a.velocity).dot(collision_info.normal);
+                    let relative_vel =
+                        (rigidbody_b.velocity - rigidbody_a.velocity).dot(collision_info.normal);
 
                     if relative_vel > 0.0 {
                         // Objects are moving apart
@@ -159,7 +162,9 @@ fn handle_collisions(world: &mut World) {
 
                     let bounce: f32 = 1.0; // TODO: Make into property
 
-                    let impulse = (-(1.0 + bounce) * relative_vel) / (inverse_mass_a + inverse_mass_b) * collision_info.normal;
+                    let impulse = (-(1.0 + bounce) * relative_vel)
+                        / (inverse_mass_a + inverse_mass_b)
+                        * collision_info.normal;
 
                     rigidbody_a.velocity -= impulse * inverse_mass_a;
                     rigidbody_b.velocity += impulse * inverse_mass_b;
@@ -183,6 +188,8 @@ fn simulate(world: &mut World) {
 #[macroquad::main("MyGame")]
 async fn main() {
     let mut world = World::new();
+    let mut new_object_properties = NewObjectProperties::new();
+
     let mut halted = false;
 
     let mut spawn_pos = Vec2::ZERO;
@@ -196,11 +203,12 @@ async fn main() {
 
         root_ui().label(vec2(25.0, 25.0), &format!("FPS: {}", get_fps()));
 
-        if is_mouse_button_pressed(MouseButton::Left) {
+        if is_key_down(KeyCode::LeftControl) && is_mouse_button_pressed(MouseButton::Left) {
             let mouse_pos = Vec2::from(mouse_position());
             
             for (transform, rigidbody) in world.query_mut::<(&Transform, &mut Rigidbody)>() {
-                let inverse_distance = PUSH_STRENGTH / (transform.position.distance(mouse_pos) + 1.0);
+                let inverse_distance =
+                    PUSH_STRENGTH / (transform.position.distance(mouse_pos) + 1.0);
                 let normal: Vec2 = transform.position - mouse_pos;
 
                 rigidbody.force(inverse_distance * normal);
@@ -219,7 +227,10 @@ async fn main() {
         }
 
         if is_key_down(KeyCode::LeftControl) && is_key_pressed(KeyCode::R) {
-            println!("World clearing: {} entities to be removed.\n", world.iter().count());
+            println!(
+                "World clearing: {} entities to be removed.\n",
+                world.iter().count()
+            );
             world.clear();
         }
 
@@ -230,9 +241,13 @@ async fn main() {
 
             world.spawn((
                 Transform::new(spawn_pos),
-                Renderer::new(Shape::Circle { radius: 25.0 }),
-                Rigidbody::new_with_vel(5.0, velocity),
-                Collider::new(Shape::Circle { radius: 25.0 }),
+                Renderer::new(Shape::Circle {
+                    radius: new_object_properties.radius,
+                }),
+                Rigidbody::new_with_vel(new_object_properties.mass, velocity),
+                Collider::new(Shape::Circle {
+                    radius: new_object_properties.radius,
+                }),
             ));
 
             choosing_vel = false;
@@ -256,8 +271,14 @@ async fn main() {
             continue;
         }
 
+        egui_macroquad::ui(|ctx| {
+            panel_new::draw(ctx, &world, &mut new_object_properties);
+        });
+
         handle_collisions(&mut world);
-        simulate(&mut world);
+        simulate(&mut world, &mut world_properties);
+
+        egui_macroquad::draw();
 
         next_frame().await
     }
