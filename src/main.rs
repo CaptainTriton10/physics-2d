@@ -142,27 +142,27 @@ fn handle_collisions(world: &mut World) {
                         println!("{:?}", collision_info);
                     }
 
-                    let vel_a = collision_info.normal * rigidbody_a.velocity;
-                    let vel_b = collision_info.normal * rigidbody_b.velocity;
+                    let relative_vel = (rigidbody_b.velocity - rigidbody_a.velocity).dot(collision_info.normal);
 
-                    let mass_ratio_a = rigidbody_a.mass / rigidbody_b.mass;
-                    let mass_ratio_b = 1.0 / mass_ratio_a;
+                    if relative_vel > 0.0 {
+                        // Objects are moving apart
+                        // return;
+                    }
+
+                    let inverse_mass_a = 1.0 / rigidbody_a.mass;
+                    let inverse_mass_b = 1.0 / rigidbody_b.mass;
 
                     transform_a.position -=
-                        collision_info.normal * collision_info.penetration / 2.1;
+                        collision_info.normal * collision_info.penetration / 2.0;
                     transform_b.position +=
-                        collision_info.normal * collision_info.penetration / 2.1;
+                        collision_info.normal * collision_info.penetration / 2.0;
 
-                    rigidbody_a.velocity = ((rigidbody_a.mass - rigidbody_b.mass) * vel_a
-                        + 2.0 * (rigidbody_b.mass * vel_b))
-                        / (rigidbody_a.mass + rigidbody_b.mass);
-                    rigidbody_b.velocity = ((rigidbody_b.mass - rigidbody_a.mass) * vel_b
-                        + 2.0 * (rigidbody_a.mass * vel_a))
-                        / (rigidbody_a.mass + rigidbody_b.mass);
+                    let bounce: f32 = 1.0; // TODO: Make into property
 
-                    debug_print_value(&transform_a.position);
-                    debug_print_value(&transform_b.position);
-                    println!();
+                    let impulse = (-(1.0 + bounce) * relative_vel) / (inverse_mass_a + inverse_mass_b) * collision_info.normal;
+
+                    rigidbody_a.velocity -= impulse * inverse_mass_a;
+                    rigidbody_b.velocity += impulse * inverse_mass_b;
                 }
             }
         }
