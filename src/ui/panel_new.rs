@@ -1,5 +1,4 @@
 use egui_macroquad::egui::{self, Context};
-use hecs::World;
 
 pub struct NewObjectProperties {
     pub mass: f32,
@@ -17,7 +16,7 @@ impl NewObjectProperties {
     }
 }
 
-pub fn draw(ctx: &Context, world: &World, properties: &mut NewObjectProperties) {
+pub fn draw(ctx: &Context, properties: &mut NewObjectProperties) {
     egui::Window::new("New Object")
         .anchor(egui::Align2::RIGHT_TOP, egui::vec2(-10.0, 10.0))
         .show(ctx, |ui| {

@@ -98,7 +98,7 @@ fn handle_collisions(world: &mut World) {
                 rigidbody.velocity.x *= WALL_FRICTION;
             } else if pos.y + radius > height {
                 transform.position.y = height - radius;
-                
+
                 rigidbody.velocity.y = -vel.y * WALL_BOUNCE;
                 rigidbody.velocity.x *= WALL_FRICTION;
             }
@@ -155,10 +155,15 @@ fn handle_collisions(world: &mut World) {
                     let inverse_mass_a = 1.0 / rigidbody_a.mass;
                     let inverse_mass_b = 1.0 / rigidbody_b.mass;
 
-                    transform_a.position -=
-                        collision_info.normal * collision_info.penetration / 2.0;
-                    transform_b.position +=
-                        collision_info.normal * collision_info.penetration / 2.0;
+                    if !rigidbody_a.is_static {
+                        transform_a.position -=
+                            collision_info.normal * collision_info.penetration / 2.0;
+                    }
+
+                    if !rigidbody_b.is_static {
+                        transform_b.position +=
+                            collision_info.normal * collision_info.penetration / 2.0;
+                    }
 
                     let bounce: f32 = 1.0; // TODO: Make into property
 
@@ -174,13 +179,15 @@ fn handle_collisions(world: &mut World) {
     }
 }
 
-fn simulate(world: &mut World) {
+fn simulate(world: &mut World, properties: &WorldProperties) {
     for (transform, rigidbody) in world.query_mut::<(&mut Transform, &mut Rigidbody)>() {
-        let acceleration = GRAVITY;
+        let acceleration = properties.gravity;
         rigidbody.velocity.y += acceleration * get_frame_time();
 
         if !rigidbody.is_static {
-            transform.position += rigidbody.velocity * SIM_SPEED;
+            transform.position += rigidbody.velocity * properties.sim_speed;
+        } else {
+            rigidbody.velocity = Vec2::ZERO;
         }
     }
 }
@@ -188,9 +195,8 @@ fn simulate(world: &mut World) {
 #[macroquad::main("MyGame")]
 async fn main() {
     let mut world = World::new();
+    let mut world_properties = WorldProperties::new();
     let mut new_object_properties = NewObjectProperties::new();
-
-    let mut halted = false;
 
     let mut spawn_pos = Vec2::ZERO;
 
@@ -205,7 +211,7 @@ async fn main() {
 
         if is_key_down(KeyCode::LeftControl) && is_mouse_button_pressed(MouseButton::Left) {
             let mouse_pos = Vec2::from(mouse_position());
-            
+
             for (transform, rigidbody) in world.query_mut::<(&Transform, &mut Rigidbody)>() {
                 let inverse_distance =
                     PUSH_STRENGTH / (transform.position.distance(mouse_pos) + 1.0);
@@ -216,7 +222,7 @@ async fn main() {
         }
 
         if is_key_pressed(KeyCode::P) {
-            halted = !halted;
+            world_properties.halted = !world_properties.halted;
         }
 
         if is_key_down(KeyCode::Space) {
@@ -244,7 +250,11 @@ async fn main() {
                 Renderer::new(Shape::Circle {
                     radius: new_object_properties.radius,
                 }),
-                Rigidbody::new_with_vel(new_object_properties.mass, velocity),
+                Rigidbody {
+                    velocity: velocity,
+                    mass: new_object_properties.mass,
+                    is_static: new_object_properties.is_static,
+                },
                 Collider::new(Shape::Circle {
                     radius: new_object_properties.radius,
                 }),
@@ -264,21 +274,22 @@ async fn main() {
             );
         }
 
-        if halted {
+        egui_macroquad::ui(|ctx| {
+            panel_new::draw(ctx, &mut new_object_properties);
+            panel_world_props::draw(ctx, &mut world, &mut world_properties);
+        });
+
+        egui_macroquad::draw();
+
+        if world_properties.halted {
             root_ui().label(vec2(25.0, 45.0), "SIM HALTED");
 
             next_frame().await;
             continue;
         }
 
-        egui_macroquad::ui(|ctx| {
-            panel_new::draw(ctx, &world, &mut new_object_properties);
-        });
-
         handle_collisions(&mut world);
         simulate(&mut world, &mut world_properties);
-
-        egui_macroquad::draw();
 
         next_frame().await
     }
