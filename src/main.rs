@@ -14,8 +14,6 @@ use macroquad::ui::{root_ui, widgets};
 use components::*;
 use ui::*;
 
-const GRAVITY: f32 = 10.0;
-const SIM_SPEED: f32 = 1.0;
 const DEBUG_ENABLED: bool = false;
 const WALL_BOUNCE: f32 = 0.8;
 const WALL_FRICTION: f32 = 0.8;
