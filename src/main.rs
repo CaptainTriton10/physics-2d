@@ -6,6 +6,7 @@ mod ui;
 use std::default;
 
 use egui_macroquad::egui;
+use hecs::Entity;
 use hecs::World;
 use macroquad::prelude::*;
 use macroquad::rand;
@@ -23,7 +24,17 @@ fn render(world: &World) {
     for (transform, renderer) in world.query::<(&Transform, &Renderer)>().iter() {
         match renderer.shape {
             Shape::Circle { radius } => {
-                draw_circle(transform.position.x, transform.position.y, radius, RED);
+                if renderer.selected {
+                    draw_circle(
+                        transform.position.x,
+                        transform.position.y,
+                        radius * 1.1,
+                        BLUE,
+                    );
+                    draw_circle(transform.position.x, transform.position.y, radius, RED);
+                } else {
+                    draw_circle(transform.position.x, transform.position.y, radius, RED);
+                }
             }
         }
     }
@@ -190,11 +201,33 @@ fn simulate(world: &mut World, properties: &WorldProperties) {
     }
 }
 
+fn get_mouse_over_entity(world: &World) -> Option<hecs::Entity> {
+    for (entity, renderer, transform) in world
+        .query::<(hecs::Entity, &Renderer, &Transform)>()
+        .iter()
+    {
+        let mouse_pos = Vec2::from(mouse_position());
+        let distance = transform.position.distance(mouse_pos);
+
+        match renderer.shape {
+            Shape::Circle { radius } => {
+                if distance <= radius {
+                    return Some(entity);
+                }
+            }
+        }
+    }
+
+    None
+}
+
 #[macroquad::main("MyGame")]
 async fn main() {
     let mut world = World::new();
     let mut world_properties = WorldProperties::new();
     let mut new_object_properties = NewObjectProperties::new();
+
+    let mut selected_obj: Option<hecs::Entity> = None;
 
     let mut spawn_pos = Vec2::ZERO;
 
@@ -216,6 +249,26 @@ async fn main() {
                 let normal: Vec2 = transform.position - mouse_pos;
 
                 rigidbody.force(inverse_distance * normal);
+            }
+        }
+
+        if is_mouse_button_pressed(MouseButton::Left) {
+            if let Some(selected_entity) = get_mouse_over_entity(&world) {
+                for (entity, renderer) in world.query_mut::<(hecs::Entity, &mut Renderer)>() {
+                    if entity == selected_entity {
+                        renderer.selected = true;
+                    } else {
+                        renderer.selected = false;
+                    }
+                }
+
+                selected_obj = Some(selected_entity);
+            } else {
+                for renderer in world.query_mut::<&mut Renderer>() {
+                    renderer.selected = false;
+                }
+
+                selected_obj = None;
             }
         }
 
@@ -275,6 +328,7 @@ async fn main() {
         egui_macroquad::ui(|ctx| {
             panel_new::draw(ctx, &mut new_object_properties);
             panel_world_props::draw(ctx, &mut world, &mut world_properties);
+            panel_selected::draw(ctx, selected_obj, &mut world);
         });
 
         egui_macroquad::draw();
