@@ -28,7 +28,7 @@ fn render(world: &World) {
                     draw_circle(
                         transform.position.x,
                         transform.position.y,
-                        radius * 1.1,
+                        radius + 3.0,
                         BLUE,
                     );
                     draw_circle(transform.position.x, transform.position.y, radius, RED);
@@ -252,7 +252,7 @@ async fn main() {
             }
         }
 
-        if is_mouse_button_pressed(MouseButton::Left) {
+        if is_mouse_button_pressed(MouseButton::Right) {
             if let Some(selected_entity) = get_mouse_over_entity(&world) {
                 for (entity, renderer) in world.query_mut::<(hecs::Entity, &mut Renderer)>() {
                     if entity == selected_entity {
