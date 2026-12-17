@@ -1,10 +1,7 @@
-use std::marker::{Send, Sync};
-use std::ops::RangeInclusive;
-
-use egui_macroquad::egui::{self, Context, Separator, Ui};
+use egui_macroquad::egui::{self, Context, Ui};
 use macroquad::{math::vec2, prelude::Vec2};
 
-use crate::{components::*, render};
+use crate::components::*;
 
 #[derive(PartialEq)]
 pub enum Components {
@@ -110,9 +107,8 @@ fn renderer_panel(ui: &mut Ui, renderer: &mut Renderer) -> bool {
 
     ui.add_space(10.0);
 
-    if let Shape::Circle { radius } = &mut renderer.shape {
-        f32_input(ui, &mut *radius, "Radius");
-    }
+    let Shape::Circle { radius } = &mut renderer.shape;
+    f32_input(ui, &mut *radius, "Radius");
 
     remove
 }
@@ -129,9 +125,8 @@ fn collider_panel(ui: &mut Ui, collider: &mut Collider) -> bool {
 
     ui.add_space(10.0);
 
-    if let Shape::Circle { radius } = &mut collider.shape {
-        f32_input(ui, &mut *radius, "Radius");
-    }
+    let Shape::Circle { radius } = &mut collider.shape;
+    f32_input(ui, &mut *radius, "Radius");
 
     remove
 }
@@ -168,7 +163,7 @@ pub fn draw(
             if let Some(entity) = selected_entity {
                 if let Ok(mut transform) = world.query_one_mut::<&mut Transform>(*entity) {
                     if transform_panel(ui, &mut transform) {
-                        world.remove_one::<Transform>(*entity);
+                        let _ = world.remove_one::<Transform>(*entity);
                     }
 
                     separator(ui);
@@ -176,7 +171,7 @@ pub fn draw(
 
                 if let Ok(mut rigidbody) = world.query_one_mut::<&mut Rigidbody>(*entity) {
                     if rigidbody_panel(ui, &mut rigidbody) {
-                        world.remove_one::<Rigidbody>(*entity);
+                        let _ = world.remove_one::<Rigidbody>(*entity);
                     }
 
                     separator(ui);
@@ -184,7 +179,7 @@ pub fn draw(
 
                 if let Ok(mut collider) = world.query_one_mut::<&mut Collider>(*entity) {
                     if collider_panel(ui, &mut collider) {
-                        world.remove_one::<Collider>(*entity);
+                        let _ = world.remove_one::<Collider>(*entity);
                     }
 
                     separator(ui);
@@ -192,7 +187,7 @@ pub fn draw(
 
                 if let Ok(mut renderer) = world.query_one_mut::<&mut Renderer>(*entity) {
                     if renderer_panel(ui, &mut renderer) {
-                        world.remove_one::<Renderer>(*entity);
+                        let _ = world.remove_one::<Renderer>(*entity);
                     }
 
                     separator(ui);
@@ -200,7 +195,7 @@ pub fn draw(
 
                 if let Ok(mut spring) = world.query_one_mut::<&mut Spring>(*entity) {
                     if spring_panel(ui, &mut spring) {
-                        world.remove_one::<Spring>(*entity);
+                        let _ = world.remove_one::<Spring>(*entity);
                     }
 
                     separator(ui);
@@ -214,7 +209,6 @@ pub fn draw(
                             Components::Collider => "Collider",
                             Components::Renderer => "Renderer",
                             Components::Spring => "Spring",
-                            _ => "Unknown",
                         })
                         .show_ui(ui, |ui| {
                             ui.selectable_value(
@@ -244,25 +238,27 @@ pub fn draw(
                         if ui.button("Add Component").clicked() {
                             match *selected_component {
                                 Components::Transform => {
-                                    world.insert_one(*entity, Transform::new(vec2(0.0, 0.0)));
+                                    let _ =
+                                        world.insert_one(*entity, Transform::new(vec2(0.0, 0.0)));
                                 }
 
                                 Components::Spring => {
-                                    world.insert_one(*entity, Spring::new(vec2(0.0, 0.0), 0.05));
+                                    let _ = world
+                                        .insert_one(*entity, Spring::new(vec2(0.0, 0.0), 0.05));
                                 }
 
                                 Components::Rigidbody => {
-                                    world.insert_one(*entity, Rigidbody::new(5.0));
+                                    let _ = world.insert_one(*entity, Rigidbody::new(5.0));
                                 }
 
                                 Components::Collider => {
-                                    world.insert_one(
+                                    let _ = world.insert_one(
                                         *entity,
                                         Collider::new(Shape::Circle { radius: 25.0 }),
                                     );
                                 }
                                 Components::Renderer => {
-                                    world.insert_one(
+                                    let _ = world.insert_one(
                                         *entity,
                                         Renderer::new(Shape::Circle { radius: 25.0 }),
                                     );

@@ -1,5 +1,3 @@
-use macroquad::{input::mouse_position, math::Circle, prelude::camera::mouse};
-
 use super::utils::Shape;
 
 #[derive(Copy, Clone, Debug)]

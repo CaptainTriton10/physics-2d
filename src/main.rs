@@ -1,16 +1,9 @@
-#![allow(warnings)]
-
 mod components;
 mod ui;
 
-use std::default;
-
-use egui_macroquad::egui;
-use hecs::Entity;
-use hecs::World;
+use hecs::{Entity, World};
 use macroquad::prelude::*;
-use macroquad::rand;
-use macroquad::ui::{root_ui, widgets};
+use macroquad::ui::root_ui;
 
 use components::*;
 use ui::*;
@@ -78,39 +71,39 @@ fn handle_collisions(world: &mut World) {
     let mut objects = Vec::new();
 
     for (entity, transform, rigidbody, collider) in
-        world.query_mut::<(hecs::Entity, &mut Transform, &mut Rigidbody, &Collider)>()
+        world.query_mut::<(Entity, &mut Transform, &mut Rigidbody, &Collider)>()
     {
         objects.push(entity);
 
         // Handle wall collisions with sides of window
-        if let Shape::Circle { radius } = collider.shape {
-            let pos = transform.position;
-            let vel = rigidbody.velocity;
+        let Shape::Circle { radius } = collider.shape;
 
-            let width = screen_width();
-            let height = screen_height();
+        let pos = transform.position;
+        let vel = rigidbody.velocity;
 
-            if pos.x - radius < 0.0 {
-                transform.position.x = radius;
+        let width = screen_width();
+        let height = screen_height();
 
-                rigidbody.velocity.x = -vel.x * WALL_BOUNCE;
-                rigidbody.velocity.y *= WALL_FRICTION;
-            } else if pos.x + radius > width {
-                transform.position.x = width - radius;
+        if pos.x - radius < 0.0 {
+            transform.position.x = radius;
 
-                rigidbody.velocity.x = -vel.x * WALL_BOUNCE;
-                rigidbody.velocity.y *= WALL_FRICTION;
-            } else if pos.y - radius < 0.0 {
-                transform.position.y = radius;
+            rigidbody.velocity.x = -vel.x * WALL_BOUNCE;
+            rigidbody.velocity.y *= WALL_FRICTION;
+        } else if pos.x + radius > width {
+            transform.position.x = width - radius;
 
-                rigidbody.velocity.y = -vel.y * WALL_BOUNCE;
-                rigidbody.velocity.x *= WALL_FRICTION;
-            } else if pos.y + radius > height {
-                transform.position.y = height - radius;
+            rigidbody.velocity.x = -vel.x * WALL_BOUNCE;
+            rigidbody.velocity.y *= WALL_FRICTION;
+        } else if pos.y - radius < 0.0 {
+            transform.position.y = radius;
 
-                rigidbody.velocity.y = -vel.y * WALL_BOUNCE;
-                rigidbody.velocity.x *= WALL_FRICTION;
-            }
+            rigidbody.velocity.y = -vel.y * WALL_BOUNCE;
+            rigidbody.velocity.x *= WALL_FRICTION;
+        } else if pos.y + radius > height {
+            transform.position.y = height - radius;
+
+            rigidbody.velocity.y = -vel.y * WALL_BOUNCE;
+            rigidbody.velocity.x *= WALL_FRICTION;
         }
     }
 
@@ -121,8 +114,8 @@ fn handle_collisions(world: &mut World) {
                     objects[i], objects[j],
                 ]);
 
-            let (mut transform_a, mut rigidbody_a, collider_a) = a.unwrap();
-            let (mut transform_b, mut rigidbody_b, collider_b) = b.unwrap();
+            let (transform_a, rigidbody_a, collider_a) = a.unwrap();
+            let (transform_b, rigidbody_b, collider_b) = b.unwrap();
 
             if let Shape::Circle { radius: radius_a } = collider_a.shape
                 && let Shape::Circle { radius: radius_b } = collider_b.shape
@@ -213,11 +206,8 @@ fn simulate(world: &mut World, properties: &WorldProperties) {
     }
 }
 
-fn get_mouse_over_entity(world: &World) -> Option<hecs::Entity> {
-    for (entity, renderer, transform) in world
-        .query::<(hecs::Entity, &Renderer, &Transform)>()
-        .iter()
-    {
+fn get_mouse_over_entity(world: &World) -> Option<Entity> {
+    for (entity, renderer, transform) in world.query::<(Entity, &Renderer, &Transform)>().iter() {
         let mouse_pos = Vec2::from(mouse_position());
         let distance = transform.position.distance(mouse_pos);
 
@@ -239,7 +229,7 @@ async fn main() {
     let mut world_properties = WorldProperties::new();
     let mut new_object_properties = NewObjectProperties::new();
 
-    let mut selected_obj: Option<hecs::Entity> = None;
+    let mut selected_obj: Option<Entity> = None;
 
     let mut selected_new_comp = Components::Transform;
 
@@ -268,7 +258,7 @@ async fn main() {
 
         if is_mouse_button_pressed(MouseButton::Right) {
             if let Some(selected_entity) = get_mouse_over_entity(&world) {
-                for (entity, renderer) in world.query_mut::<(hecs::Entity, &mut Renderer)>() {
+                for (entity, renderer) in world.query_mut::<(Entity, &mut Renderer)>() {
                     if entity == selected_entity {
                         renderer.selected = true;
                     } else {
