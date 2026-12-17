@@ -188,7 +188,19 @@ fn handle_collisions(world: &mut World) {
     }
 }
 
+fn handle_springs(spring: &Spring, rigidbody: &mut Rigidbody, transform: &Transform) {
+    let force = spring.k_constant * spring.origin.distance(transform.position);
+    let normal = (spring.origin - transform.position).normalize();
+
+    rigidbody.force(force * normal);
+}
+
 fn simulate(world: &mut World, properties: &WorldProperties) {
+    for (spring, transform, rigidbody) in world.query_mut::<(&Spring, &Transform, &mut Rigidbody)>()
+    {
+        handle_springs(spring, rigidbody, transform);
+    }
+
     for (transform, rigidbody) in world.query_mut::<(&mut Transform, &mut Rigidbody)>() {
         let acceleration = properties.gravity;
         rigidbody.velocity.y += acceleration * get_frame_time();
