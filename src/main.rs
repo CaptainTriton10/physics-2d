@@ -241,6 +241,8 @@ async fn main() {
 
     let mut selected_obj: Option<hecs::Entity> = None;
 
+    let mut selected_new_comp = Components::Transform;
+
     let mut spawn_pos = Vec2::ZERO;
 
     let mut choosing_vel = false;
@@ -340,7 +342,7 @@ async fn main() {
         egui_macroquad::ui(|ctx| {
             panel_new::draw(ctx, &mut new_object_properties);
             panel_world_props::draw(ctx, &mut world, &mut world_properties);
-            panel_selected::draw(ctx, selected_obj, &mut world);
+            panel_selected::draw(ctx, &selected_obj, &mut world, &mut selected_new_comp);
         });
 
         egui_macroquad::draw();
