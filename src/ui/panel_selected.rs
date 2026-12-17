@@ -107,8 +107,35 @@ fn renderer_panel(ui: &mut Ui, renderer: &mut Renderer) -> bool {
 
     ui.add_space(10.0);
 
-    let Shape::Circle { radius } = &mut renderer.shape;
-    f32_input(ui, &mut *radius, "Radius");
+    ui.horizontal(|ui| {
+        ui.label("Type");
+
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            egui::ComboBox::from_label("")
+                .selected_text(match renderer.shape {
+                    RenderShape::Circle { radius: _ } => "Circle",
+                    RenderShape::Marker { size: _ } => "Marker",
+                })
+                .show_ui(ui, |ui| {
+                    ui.selectable_value(
+                        &mut renderer.shape,
+                        RenderShape::Circle { radius: 25.0 },
+                        "Circle",
+                    );
+                    ui.selectable_value(
+                        &mut renderer.shape,
+                        RenderShape::Marker { size: 25.0 },
+                        "Marker",
+                    );
+                });
+        });
+    });
+
+    if let RenderShape::Circle { radius } = &mut renderer.shape {
+        f32_input(ui, &mut *radius, "Radius");
+    } else if let RenderShape::Marker { size } = &mut renderer.shape {
+        f32_input(ui, &mut *size, "Size");
+    }
 
     remove
 }
@@ -125,7 +152,7 @@ fn collider_panel(ui: &mut Ui, collider: &mut Collider) -> bool {
 
     ui.add_space(10.0);
 
-    let Shape::Circle { radius } = &mut collider.shape;
+    let ColliderShape::Circle { radius } = &mut collider.shape;
     f32_input(ui, &mut *radius, "Radius");
 
     remove
@@ -254,13 +281,13 @@ pub fn draw(
                                 Components::Collider => {
                                     let _ = world.insert_one(
                                         *entity,
-                                        Collider::new(Shape::Circle { radius: 25.0 }),
+                                        Collider::new(ColliderShape::Circle { radius: 25.0 }),
                                     );
                                 }
                                 Components::Renderer => {
                                     let _ = world.insert_one(
                                         *entity,
-                                        Renderer::new(Shape::Circle { radius: 25.0 }),
+                                        Renderer::new(RenderShape::Circle { radius: 25.0 }),
                                     );
                                 }
                             }

@@ -1,14 +1,15 @@
-use super::utils::Shape;
+#[derive(Copy, Clone, Debug)]
+pub enum ColliderShape {
+    Circle { radius: f32 },
+}
 
 #[derive(Copy, Clone, Debug)]
 pub struct Collider {
-    pub shape: Shape,
+    pub shape: ColliderShape,
 }
 
 impl Collider {
-    pub fn new(shape: Shape) -> Self {
-        Self {
-            shape: shape
-        }
+    pub fn new(shape: ColliderShape) -> Self {
+        Self { shape: shape }
     }
 }

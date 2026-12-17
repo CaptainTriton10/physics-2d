@@ -16,7 +16,7 @@ const PUSH_STRENGTH: f32 = 40.0;
 fn render(world: &World) {
     for (transform, renderer) in world.query::<(&Transform, &Renderer)>().iter() {
         match renderer.shape {
-            Shape::Circle { radius } => {
+            RenderShape::Circle { radius } => {
                 if renderer.selected {
                     draw_circle(
                         transform.position.x,
@@ -28,6 +28,15 @@ fn render(world: &World) {
                 } else {
                     draw_circle(transform.position.x, transform.position.y, radius, RED);
                 }
+            }
+            RenderShape::Marker { size } => {
+                let x = transform.position.x;
+                let y = transform.position.y;
+
+                let thickness = 4.0;
+
+                draw_rectangle(x - (size - thickness) / 2.0, y, size, thickness, RED);
+                draw_rectangle(x, y - (size - thickness) / 2.0, thickness, size, RED);
             }
         }
     }
@@ -76,7 +85,7 @@ fn handle_collisions(world: &mut World) {
         objects.push(entity);
 
         // Handle wall collisions with sides of window
-        let Shape::Circle { radius } = collider.shape;
+        let ColliderShape::Circle { radius } = collider.shape;
 
         let pos = transform.position;
         let vel = rigidbody.velocity;
@@ -117,8 +126,8 @@ fn handle_collisions(world: &mut World) {
             let (transform_a, rigidbody_a, collider_a) = a.unwrap();
             let (transform_b, rigidbody_b, collider_b) = b.unwrap();
 
-            if let Shape::Circle { radius: radius_a } = collider_a.shape
-                && let Shape::Circle { radius: radius_b } = collider_b.shape
+            if let ColliderShape::Circle { radius: radius_a } = collider_a.shape
+                && let ColliderShape::Circle { radius: radius_b } = collider_b.shape
             {
                 if let Some(collision_info) = detect_collision(
                     transform_a.position,
@@ -212,11 +221,12 @@ fn get_mouse_over_entity(world: &World) -> Option<Entity> {
         let distance = transform.position.distance(mouse_pos);
 
         match renderer.shape {
-            Shape::Circle { radius } => {
+            RenderShape::Circle { radius } => {
                 if distance <= radius {
                     return Some(entity);
                 }
             }
+            _ => {}
         }
     }
 
@@ -302,7 +312,7 @@ async fn main() {
 
             world.spawn((
                 Transform::new(spawn_pos),
-                Renderer::new(Shape::Circle {
+                Renderer::new(RenderShape::Circle {
                     radius: new_object_properties.radius,
                 }),
                 Rigidbody {
@@ -310,7 +320,7 @@ async fn main() {
                     mass: new_object_properties.mass,
                     is_static: new_object_properties.is_static,
                 },
-                Collider::new(Shape::Circle {
+                Collider::new(ColliderShape::Circle {
                     radius: new_object_properties.radius,
                 }),
             ));
