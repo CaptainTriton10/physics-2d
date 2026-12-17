@@ -1,6 +1,8 @@
+use macroquad::color::Color;
+
 #[derive(Copy, Clone, Debug, PartialEq)]
 pub enum RenderShape {
-    Circle { radius: f32 },
+    Circle { radius: f32, colour: Color },
     Marker { size: f32 },
 }
 

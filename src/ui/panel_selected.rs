@@ -1,4 +1,5 @@
 use egui_macroquad::egui::{self, Context, Ui};
+use macroquad::color::{Color, RED, colors};
 use macroquad::{math::vec2, prelude::Vec2};
 
 use crate::components::*;
@@ -16,6 +17,29 @@ fn separator(ui: &mut Ui) {
     ui.add_space(10.0);
     ui.separator();
     ui.add_space(10.0);
+}
+
+fn colour_input(ui: &mut Ui, colour: &mut Color, label: &str) {
+    ui.horizontal(|ui| {
+        ui.label(label);
+
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            egui::ComboBox::from_id_salt(label)
+                .selected_text(match *colour {
+                    colors::RED => "Red",
+                    colors::BLUE => "Blue",
+                    colors::GREEN => "Green",
+                    colors::YELLOW => "Yellow",
+                    _ => "Unknown",
+                })
+                .show_ui(ui, |ui| {
+                    ui.selectable_value(colour, colors::RED, "Red");
+                    ui.selectable_value(colour, colors::BLUE, "Blue");
+                    ui.selectable_value(colour, colors::GREEN, "Green");
+                    ui.selectable_value(colour, colors::YELLOW, "Yellow");
+                });
+        });
+    });
 }
 
 fn vec2_input(ui: &mut Ui, value: &mut Vec2, label: &str) {
@@ -111,15 +135,21 @@ fn renderer_panel(ui: &mut Ui, renderer: &mut Renderer) -> bool {
         ui.label("Type");
 
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            egui::ComboBox::from_label("")
+            egui::ComboBox::from_id_salt("renderer_shape_select")
                 .selected_text(match renderer.shape {
-                    RenderShape::Circle { radius: _ } => "Circle",
+                    RenderShape::Circle {
+                        radius: _,
+                        colour: _,
+                    } => "Circle",
                     RenderShape::Marker { size: _ } => "Marker",
                 })
                 .show_ui(ui, |ui| {
                     ui.selectable_value(
                         &mut renderer.shape,
-                        RenderShape::Circle { radius: 25.0 },
+                        RenderShape::Circle {
+                            radius: 25.0,
+                            colour: colors::RED,
+                        },
                         "Circle",
                     );
                     ui.selectable_value(
@@ -131,8 +161,9 @@ fn renderer_panel(ui: &mut Ui, renderer: &mut Renderer) -> bool {
         });
     });
 
-    if let RenderShape::Circle { radius } = &mut renderer.shape {
+    if let RenderShape::Circle { radius, colour } = &mut renderer.shape {
         f32_input(ui, &mut *radius, "Radius");
+        colour_input(ui, colour, "Colour");
     } else if let RenderShape::Marker { size } = &mut renderer.shape {
         f32_input(ui, &mut *size, "Size");
     }
@@ -229,7 +260,7 @@ pub fn draw(
                 }
 
                 ui.horizontal(|ui| {
-                    egui::ComboBox::from_label("")
+                    egui::ComboBox::from_id_salt("component_selector")
                         .selected_text(match *selected_component {
                             Components::Transform => "Transform",
                             Components::Rigidbody => "Rigidbody",
@@ -287,7 +318,10 @@ pub fn draw(
                                 Components::Renderer => {
                                     let _ = world.insert_one(
                                         *entity,
-                                        Renderer::new(RenderShape::Circle { radius: 25.0 }),
+                                        Renderer::new(RenderShape::Circle {
+                                            radius: 25.0,
+                                            colour: RED,
+                                        }),
                                     );
                                 }
                             }

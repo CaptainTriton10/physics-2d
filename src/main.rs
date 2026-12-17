@@ -16,17 +16,17 @@ const PUSH_STRENGTH: f32 = 40.0;
 fn render(world: &World) {
     for (transform, renderer) in world.query::<(&Transform, &Renderer)>().iter() {
         match renderer.shape {
-            RenderShape::Circle { radius } => {
+            RenderShape::Circle { radius, colour } => {
                 if renderer.selected {
                     draw_circle(
                         transform.position.x,
                         transform.position.y,
                         radius + 3.0,
-                        BLUE,
+                        SKYBLUE,
                     );
-                    draw_circle(transform.position.x, transform.position.y, radius, RED);
+                    draw_circle(transform.position.x, transform.position.y, radius, colour);
                 } else {
-                    draw_circle(transform.position.x, transform.position.y, radius, RED);
+                    draw_circle(transform.position.x, transform.position.y, radius, colour);
                 }
             }
             RenderShape::Marker { size } => {
@@ -221,7 +221,7 @@ fn get_mouse_over_entity(world: &World) -> Option<Entity> {
         let distance = transform.position.distance(mouse_pos);
 
         match renderer.shape {
-            RenderShape::Circle { radius } => {
+            RenderShape::Circle { radius, colour: _ } => {
                 if distance <= radius {
                     return Some(entity);
                 }
@@ -314,6 +314,7 @@ async fn main() {
                 Transform::new(spawn_pos),
                 Renderer::new(RenderShape::Circle {
                     radius: new_object_properties.radius,
+                    colour: RED,
                 }),
                 Rigidbody {
                     velocity: velocity,
