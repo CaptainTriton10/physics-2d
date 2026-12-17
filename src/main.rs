@@ -1,4 +1,5 @@
 mod components;
+mod core;
 mod ui;
 
 use hecs::{Entity, World};
@@ -6,12 +7,12 @@ use macroquad::prelude::*;
 use macroquad::ui::root_ui;
 
 use components::*;
+use core::*;
 use ui::*;
 
 const DEBUG_ENABLED: bool = false;
 const WALL_BOUNCE: f32 = 0.8;
 const WALL_FRICTION: f32 = 0.8;
-const PUSH_STRENGTH: f32 = 40.0;
 
 fn render(world: &World) {
     for (transform, renderer) in world.query::<(&Transform, &Renderer)>().iter() {
@@ -215,37 +216,21 @@ fn simulate(world: &mut World, properties: &WorldProperties) {
     }
 }
 
-fn get_mouse_over_entity(world: &World) -> Option<Entity> {
-    for (entity, renderer, transform) in world.query::<(Entity, &Renderer, &Transform)>().iter() {
-        let mouse_pos = Vec2::from(mouse_position());
-        let distance = transform.position.distance(mouse_pos);
-
-        match renderer.shape {
-            RenderShape::Circle { radius, colour: _ } => {
-                if distance <= radius {
-                    return Some(entity);
-                }
-            }
-            _ => {}
-        }
-    }
-
-    None
-}
-
 #[macroquad::main("MyGame")]
 async fn main() {
     let mut world = World::new();
-    let mut world_properties = WorldProperties::new();
-    let mut new_object_properties = NewObjectProperties::new();
 
-    let mut selected_obj: Option<Entity> = None;
+    let mut input_state = InputState {
+        selected_obj: None,
+        world_properties: WorldProperties::new(),
+        new_object_properties: NewObjectProperties::new(),
+        choosing_vel: false,
+        spawn_pos: Vec2::ZERO,
+    };
 
-    let mut selected_new_comp = Components::Transform;
-
-    let mut spawn_pos = Vec2::ZERO;
-
-    let mut choosing_vel = false;
+    let mut panel_selected_state = PanelSelectedState {
+        selected_component: Component::Transform,
+    };
 
     loop {
         clear_background(LIGHTGRAY);
@@ -254,85 +239,12 @@ async fn main() {
 
         root_ui().label(vec2(25.0, 25.0), &format!("FPS: {}", get_fps()));
 
-        if is_key_down(KeyCode::LeftControl) && is_mouse_button_pressed(MouseButton::Left) {
-            let mouse_pos = Vec2::from(mouse_position());
+        handle_input(&mut world, &mut input_state);
 
-            for (transform, rigidbody) in world.query_mut::<(&Transform, &mut Rigidbody)>() {
-                let inverse_distance =
-                    PUSH_STRENGTH / (transform.position.distance(mouse_pos) + 1.0);
-                let normal: Vec2 = transform.position - mouse_pos;
-
-                rigidbody.force(inverse_distance * normal);
-            }
-        }
-
-        if is_mouse_button_pressed(MouseButton::Right) {
-            if let Some(selected_entity) = get_mouse_over_entity(&world) {
-                for (entity, renderer) in world.query_mut::<(Entity, &mut Renderer)>() {
-                    if entity == selected_entity {
-                        renderer.selected = true;
-                    } else {
-                        renderer.selected = false;
-                    }
-                }
-
-                selected_obj = Some(selected_entity);
-            } else {
-                for renderer in world.query_mut::<&mut Renderer>() {
-                    renderer.selected = false;
-                }
-
-                selected_obj = None;
-            }
-        }
-
-        if is_key_pressed(KeyCode::P) {
-            world_properties.halted = !world_properties.halted;
-        }
-
-        if is_key_down(KeyCode::Space) {
-            if !choosing_vel {
-                spawn_pos = Vec2::from(mouse_position());
-                choosing_vel = true;
-            }
-        }
-
-        if is_key_down(KeyCode::LeftControl) && is_key_pressed(KeyCode::R) {
-            println!(
-                "World clearing: {} entities to be removed.\n",
-                world.iter().count()
-            );
-            world.clear();
-        }
-
-        if !is_key_down(KeyCode::Space) && choosing_vel {
-            let vel_pos = Vec2::from(mouse_position());
-
-            let velocity = (vel_pos - spawn_pos) / 18.0;
-
-            world.spawn((
-                Transform::new(spawn_pos),
-                Renderer::new(RenderShape::Circle {
-                    radius: new_object_properties.radius,
-                    colour: RED,
-                }),
-                Rigidbody {
-                    velocity: velocity,
-                    mass: new_object_properties.mass,
-                    is_static: new_object_properties.is_static,
-                },
-                Collider::new(ColliderShape::Circle {
-                    radius: new_object_properties.radius,
-                }),
-            ));
-
-            choosing_vel = false;
-        }
-
-        if choosing_vel {
+        if input_state.choosing_vel {
             draw_line(
-                spawn_pos.x,
-                spawn_pos.y,
+                input_state.spawn_pos.x,
+                input_state.spawn_pos.y,
                 mouse_position().0,
                 mouse_position().1,
                 5.0,
@@ -341,14 +253,19 @@ async fn main() {
         }
 
         egui_macroquad::ui(|ctx| {
-            panel_new::draw(ctx, &mut new_object_properties);
-            panel_world_props::draw(ctx, &mut world, &mut world_properties);
-            panel_selected::draw(ctx, &selected_obj, &mut world, &mut selected_new_comp);
+            panel_new::draw(ctx, &mut input_state.new_object_properties);
+            panel_world_props::draw(ctx, &mut world, &mut input_state.world_properties);
+            panel_selected::draw(
+                ctx,
+                &mut world,
+                input_state.selected_obj,
+                &mut panel_selected_state,
+            );
         });
 
         egui_macroquad::draw();
 
-        if world_properties.halted {
+        if input_state.world_properties.halted {
             root_ui().label(vec2(25.0, 45.0), "SIM HALTED");
 
             next_frame().await;
@@ -356,7 +273,7 @@ async fn main() {
         }
 
         handle_collisions(&mut world);
-        simulate(&mut world, &mut world_properties);
+        simulate(&mut world, &mut input_state.world_properties);
 
         next_frame().await
     }

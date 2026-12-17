@@ -5,12 +5,16 @@ use macroquad::{math::vec2, prelude::Vec2};
 use crate::components::*;
 
 #[derive(PartialEq)]
-pub enum Components {
+pub enum Component {
     Transform,
     Rigidbody,
     Collider,
     Renderer,
     Spring,
+}
+
+pub struct PanelSelectedState {
+    pub selected_component: Component,
 }
 
 fn separator(ui: &mut Ui) {
@@ -88,7 +92,7 @@ fn transform_panel(ui: &mut Ui, transform: &mut Transform) -> bool {
 
     ui.horizontal(|ui| {
         ui.heading("Transform");
-        if ui.button("X").clicked() {
+        if ui.button("×").clicked() {
             remove = true;
         }
     });
@@ -105,7 +109,7 @@ fn rigidbody_panel(ui: &mut Ui, rigidbody: &mut Rigidbody) -> bool {
 
     ui.horizontal(|ui| {
         ui.heading("Rigidbody");
-        if ui.button("X").clicked() {
+        if ui.button("×").clicked() {
             remove = true;
         }
     });
@@ -124,7 +128,7 @@ fn renderer_panel(ui: &mut Ui, renderer: &mut Renderer) -> bool {
 
     ui.horizontal(|ui| {
         ui.heading("Renderer");
-        if ui.button("X").clicked() {
+        if ui.button("×").clicked() {
             remove = true;
         }
     });
@@ -176,7 +180,7 @@ fn collider_panel(ui: &mut Ui, collider: &mut Collider) -> bool {
 
     ui.horizontal(|ui| {
         ui.heading("Collider");
-        if ui.button("X").clicked() {
+        if ui.button("×").clicked() {
             remove = true;
         }
     });
@@ -194,7 +198,7 @@ fn spring_panel(ui: &mut Ui, spring: &mut Spring) -> bool {
 
     ui.horizontal(|ui| {
         ui.heading("Spring");
-        if ui.button("X").clicked() {
+        if ui.button("×").clicked() {
             remove = true;
         }
     });
@@ -210,50 +214,50 @@ fn spring_panel(ui: &mut Ui, spring: &mut Spring) -> bool {
 
 pub fn draw(
     ctx: &Context,
-    selected_entity: &Option<hecs::Entity>,
     world: &mut hecs::World,
-    selected_component: &mut Components,
+    selected_entity: Option<hecs::Entity>,
+    state: &mut PanelSelectedState,
 ) {
     egui::Window::new("Selected Object")
         .anchor(egui::Align2::LEFT_BOTTOM, egui::vec2(10.0, -10.0))
         .default_width(250.0)
         .show(ctx, |ui| {
             if let Some(entity) = selected_entity {
-                if let Ok(mut transform) = world.query_one_mut::<&mut Transform>(*entity) {
+                if let Ok(mut transform) = world.query_one_mut::<&mut Transform>(entity) {
                     if transform_panel(ui, &mut transform) {
-                        let _ = world.remove_one::<Transform>(*entity);
+                        let _ = world.remove_one::<Transform>(entity);
                     }
 
                     separator(ui);
                 }
 
-                if let Ok(mut rigidbody) = world.query_one_mut::<&mut Rigidbody>(*entity) {
+                if let Ok(mut rigidbody) = world.query_one_mut::<&mut Rigidbody>(entity) {
                     if rigidbody_panel(ui, &mut rigidbody) {
-                        let _ = world.remove_one::<Rigidbody>(*entity);
+                        let _ = world.remove_one::<Rigidbody>(entity);
                     }
 
                     separator(ui);
                 }
 
-                if let Ok(mut collider) = world.query_one_mut::<&mut Collider>(*entity) {
+                if let Ok(mut collider) = world.query_one_mut::<&mut Collider>(entity) {
                     if collider_panel(ui, &mut collider) {
-                        let _ = world.remove_one::<Collider>(*entity);
+                        let _ = world.remove_one::<Collider>(entity);
                     }
 
                     separator(ui);
                 }
 
-                if let Ok(mut renderer) = world.query_one_mut::<&mut Renderer>(*entity) {
+                if let Ok(mut renderer) = world.query_one_mut::<&mut Renderer>(entity) {
                     if renderer_panel(ui, &mut renderer) {
-                        let _ = world.remove_one::<Renderer>(*entity);
+                        let _ = world.remove_one::<Renderer>(entity);
                     }
 
                     separator(ui);
                 }
 
-                if let Ok(mut spring) = world.query_one_mut::<&mut Spring>(*entity) {
+                if let Ok(mut spring) = world.query_one_mut::<&mut Spring>(entity) {
                     if spring_panel(ui, &mut spring) {
-                        let _ = world.remove_one::<Spring>(*entity);
+                        let _ = world.remove_one::<Spring>(entity);
                     }
 
                     separator(ui);
@@ -261,63 +265,67 @@ pub fn draw(
 
                 ui.horizontal(|ui| {
                     egui::ComboBox::from_id_salt("component_selector")
-                        .selected_text(match *selected_component {
-                            Components::Transform => "Transform",
-                            Components::Rigidbody => "Rigidbody",
-                            Components::Collider => "Collider",
-                            Components::Renderer => "Renderer",
-                            Components::Spring => "Spring",
+                        .selected_text(match state.selected_component {
+                            Component::Transform => "Transform",
+                            Component::Rigidbody => "Rigidbody",
+                            Component::Collider => "Collider",
+                            Component::Renderer => "Renderer",
+                            Component::Spring => "Spring",
                         })
                         .show_ui(ui, |ui| {
                             ui.selectable_value(
-                                selected_component,
-                                Components::Transform,
+                                &mut state.selected_component,
+                                Component::Transform,
                                 "Transform",
                             );
                             ui.selectable_value(
-                                selected_component,
-                                Components::Rigidbody,
+                                &mut state.selected_component,
+                                Component::Rigidbody,
                                 "Rigidbody",
                             );
                             ui.selectable_value(
-                                selected_component,
-                                Components::Collider,
+                                &mut state.selected_component,
+                                Component::Collider,
                                 "Collider",
                             );
                             ui.selectable_value(
-                                selected_component,
-                                Components::Renderer,
+                                &mut state.selected_component,
+                                Component::Renderer,
                                 "Renderer",
                             );
-                            ui.selectable_value(selected_component, Components::Spring, "Spring");
+                            ui.selectable_value(
+                                &mut state.selected_component,
+                                Component::Spring,
+                                "Spring",
+                            );
                         });
 
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui.button("Add Component").clicked() {
-                            match *selected_component {
-                                Components::Transform => {
+                            match state.selected_component {
+                                Component::Transform => {
                                     let _ =
-                                        world.insert_one(*entity, Transform::new(vec2(0.0, 0.0)));
+                                        world.insert_one(entity, Transform::new(vec2(0.0, 0.0)));
                                 }
 
-                                Components::Spring => {
-                                    let _ = world
-                                        .insert_one(*entity, Spring::new(vec2(0.0, 0.0), 0.05));
+                                Component::Spring => {
+                                    let _ =
+                                        world.insert_one(entity, Spring::new(vec2(0.0, 0.0), 0.05));
                                 }
 
-                                Components::Rigidbody => {
-                                    let _ = world.insert_one(*entity, Rigidbody::new(5.0));
+                                Component::Rigidbody => {
+                                    let _ = world.insert_one(entity, Rigidbody::new(5.0));
                                 }
 
-                                Components::Collider => {
+                                Component::Collider => {
                                     let _ = world.insert_one(
-                                        *entity,
+                                        entity,
                                         Collider::new(ColliderShape::Circle { radius: 25.0 }),
                                     );
                                 }
-                                Components::Renderer => {
+                                Component::Renderer => {
                                     let _ = world.insert_one(
-                                        *entity,
+                                        entity,
                                         Renderer::new(RenderShape::Circle {
                                             radius: 25.0,
                                             colour: RED,
