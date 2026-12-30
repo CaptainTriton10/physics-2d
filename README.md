@@ -6,6 +6,8 @@ It uses rust's `macroquad` library for the graphics backend alongside `egui-macr
 
 Keep in mind that this project is still in early development, and more features are soon to come!
 
+# **Examples at the bottom vvv**
+
 ## How to build
 
 The project uses cargo to build:
@@ -31,5 +33,6 @@ To remove all entities, use `CTRL + R`, or alternatively use the `Remove All` bu
 ## Example Videos
 
 - [Example 01](https://youtu.be/bEwmZNX5u9c?si=ehESEbDd_RJoBUec)
+- [Example 02 (latest version)](https://youtu.be/LweysoiIp0U?si=5-4PvWFTpVW3zRb9)
 
 ### Thanks for checking out my project! <3
